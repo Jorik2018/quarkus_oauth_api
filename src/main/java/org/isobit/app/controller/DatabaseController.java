@@ -297,6 +297,7 @@ public class DatabaseController {
     }
 
     private static String exceptionDetails(Throwable exception, String fallback) {
+        exception.printStackTrace
         Throwable detail = exception;
         while (detail.getCause() != null && detail.getCause() != detail) {
             detail = detail.getCause();
