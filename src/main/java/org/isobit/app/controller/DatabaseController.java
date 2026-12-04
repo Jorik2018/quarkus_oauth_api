@@ -275,13 +275,18 @@ public class DatabaseController {
             return Response.ok(result).build();
         } catch (SQLSyntaxErrorException e) {
             LOG.debug("Rejected invalid database query", e);
-            return badRequest("La consulta SQL no es válida.");
+            return badRequest(sqlErrorMessage(e, "La consulta SQL no es válida."));
         } catch (SQLException e) {
             LOG.error("Error ejecutando consulta de solo lectura", e);
             return Response.serverError()
-                    .entity(Map.of("msg", "Error ejecutando consulta."))
+                    .entity(Map.of("msg", sqlErrorMessage(e, "Error ejecutando consulta.")))
                     .build();
         }
+    }
+
+    private static String sqlErrorMessage(SQLException exception, String fallback) {
+        String message = exception.getMessage();
+        return message == null || message.isBlank() ? fallback : message;
     }
 
     private static String validateSelect(String sql) {
