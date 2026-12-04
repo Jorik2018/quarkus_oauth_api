@@ -20,6 +20,8 @@ import javax.sql.DataSource;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.json.bind.Jsonb;
+import jakarta.json.bind.JsonbBuilder;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -272,21 +274,44 @@ public class DatabaseController {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("meta", meta);
             result.put("data", rows);
-            return Response.ok(result).build();
+
+            String json;
+            try (Jsonb jsonb = JsonbBuilder.create()) {
+                json = jsonb.toJson(result);
+            }
+            return Response.ok(json, MediaType.APPLICATION_JSON).build();
         } catch (SQLSyntaxErrorException e) {
             LOG.debug("Rejected invalid database query", e);
-            return badRequest(sqlErrorMessage(e, "La consulta SQL no es válida."));
+            return badRequest(exceptionDetails(e, "La consulta SQL no es válida."));
         } catch (SQLException e) {
             LOG.error("Error ejecutando consulta de solo lectura", e);
             return Response.serverError()
-                    .entity(Map.of("msg", sqlErrorMessage(e, "Error ejecutando consulta.")))
+                    .entity(Map.of("msg", exceptionDetails(e, "Error ejecutando consulta.")))
+                    .build();
+        } catch (Exception e) {
+            LOG.error("Error serializando o ejecutando la consulta de solo lectura", e);
+            return Response.serverError()
+                    .entity(Map.of("msg", exceptionDetails(e, "Error ejecutando consulta.")))
                     .build();
         }
     }
 
-    private static String sqlErrorMessage(SQLException exception, String fallback) {
-        String message = exception.getMessage();
-        return message == null || message.isBlank() ? fallback : message;
+    private static String exceptionDetails(Throwable exception, String fallback) {
+        Throwable detail = exception;
+        while (detail.getCause() != null && detail.getCause() != detail) {
+            detail = detail.getCause();
+        }
+
+        String message = detail.getMessage();
+        if (message == null || message.isBlank()) {
+            message = exception.getMessage();
+        }
+        if (message == null || message.isBlank()) {
+            return detail.getClass().getSimpleName().isBlank()
+                    ? fallback
+                    : detail.getClass().getSimpleName() + ": " + fallback;
+        }
+        return detail.getClass().getSimpleName() + ": " + message;
     }
 
     private static String validateSelect(String sql) {
