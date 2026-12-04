@@ -258,7 +258,7 @@ public class DatabaseController {
                     while (resultSet.next()) {
                         Map<String, Object> row = new LinkedHashMap<>();
                         for (int columnIndex = 1; columnIndex <= columns.size(); columnIndex++) {
-                            row.put(columns.get(columnIndex - 1), resultSet.getObject(columnIndex));
+                            row.put(columns.get(columnIndex - 1), toJsonValue(resultSet.getObject(columnIndex)));
                         }
                         rows.add(row);
                     }
@@ -297,7 +297,6 @@ public class DatabaseController {
     }
 
     private static String exceptionDetails(Throwable exception, String fallback) {
-        exception.printStackTrace
         Throwable detail = exception;
         while (detail.getCause() != null && detail.getCause() != detail) {
             detail = detail.getCause();
@@ -313,6 +312,19 @@ public class DatabaseController {
                     : detail.getClass().getSimpleName() + ": " + fallback;
         }
         return detail.getClass().getSimpleName() + ": " + message;
+    }
+
+    static Object toJsonValue(Object value) {
+        if (value instanceof java.sql.Time time) {
+            return time.toLocalTime().toString();
+        }
+        if (value instanceof java.sql.Date date) {
+            return date.toLocalDate().toString();
+        }
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toLocalDateTime().toString();
+        }
+        return value;
     }
 
     private static String validateSelect(String sql) {
