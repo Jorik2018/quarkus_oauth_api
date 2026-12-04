@@ -316,13 +316,16 @@ public class DatabaseController {
 
     static Object toJsonValue(Object value) {
         if (value instanceof java.sql.Time time) {
-            return time.toLocalTime().toString();
+            return time.toString();
         }
         if (value instanceof java.sql.Date date) {
-            return date.toLocalDate().toString();
+            return date.toString();
         }
         if (value instanceof java.sql.Timestamp timestamp) {
-            return timestamp.toLocalDateTime().toString();
+            String formatted = timestamp.toString().replace(' ', 'T');
+            return formatted.endsWith(".0")
+                    ? formatted.substring(0, formatted.length() - 2)
+                    : formatted;
         }
         return value;
     }
